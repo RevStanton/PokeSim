@@ -1,0 +1,202 @@
+@page "/creatures"
+@using PokeSim.Models
+@using PokeSim.Services
+@inject DataService DataService
+
+<PageTitle>Creatures - PokeSim</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">🦄 Creature Collection</h1>
+            <p class="lead">Browse all available creatures in PokeSim</p>
+        </div>
+    </div>
+
+    <div class="row">
+        @foreach (var creature in allCreatures)
+        {
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100 creature-card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">@creature.Name</h5>
+                        <span class="badge bg-secondary">Lv. @creature.Level</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>Species:</strong><br/>
+                                <small class="text-muted">@creature.Species</small>
+                            </div>
+                            <div class="col-6">
+                                <strong>Type:</strong><br/>
+                                <span class="badge type-badge type-@creature.PrimaryType.ToString().ToLower()">
+                                    @creature.PrimaryType
+                                </span>
+                                @if (creature.SecondaryType.HasValue)
+                                {
+                                    <span class="badge type-badge type-@creature.SecondaryType.Value.ToString().ToLower() ms-1">
+                                        @creature.SecondaryType.Value
+                                    </span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="stats-section">
+                            <h6>Base Stats:</h6>
+                            <div class="stat-bars">
+                                <div class="stat-row">
+                                    <span class="stat-name">HP</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.HP / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.HP</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="stat-name">ATK</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.Attack / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.Attack</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="stat-name">DEF</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.Defense / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.Defense</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="stat-name">SPA</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.SpecialAttack / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.SpecialAttack</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="stat-name">SPD</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.SpecialDefense / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.SpecialDefense</span>
+                                </div>
+                                <div class="stat-row">
+                                    <span class="stat-name">SPE</span>
+                                    <div class="stat-bar">
+                                        <div class="stat-fill" style="width: @(creature.BaseStats.Speed / 2.0)%"></div>
+                                    </div>
+                                    <span class="stat-value">@creature.BaseStats.Speed</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <h6>Moves:</h6>
+                        <div class="move-list">
+                            @foreach (var move in creature.Moves)
+                            {
+                                <span class="badge move-badge type-@move.Type.ToString().ToLower() me-1 mb-1">
+                                    @move.Name
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .creature-card {
+        border: 2px solid #e9ecef;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .creature-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .type-badge {
+        font-size: 0.8em;
+        padding: 4px 8px;
+    }
+
+    .type-normal { background-color: #A8A878; }
+    .type-fire { background-color: #F08030; }
+    .type-water { background-color: #6890F0; }
+    .type-electric { background-color: #F8D030; color: black; }
+    .type-grass { background-color: #78C850; }
+    .type-ice { background-color: #98D8D8; }
+    .type-fighting { background-color: #C03028; }
+    .type-poison { background-color: #A040A0; }
+    .type-ground { background-color: #E0C068; color: black; }
+    .type-flying { background-color: #A890F0; }
+    .type-psychic { background-color: #F85888; }
+    .type-bug { background-color: #A8B820; }
+    .type-rock { background-color: #B8A038; }
+    .type-ghost { background-color: #705898; }
+    .type-dragon { background-color: #7038F8; }
+    .type-dark { background-color: #705848; }
+    .type-steel { background-color: #B8B8D0; color: black; }
+    .type-fairy { background-color: #EE99AC; color: black; }
+
+    .stats-section {
+        margin-top: 15px;
+    }
+
+    .stat-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .stat-name {
+        width: 40px;
+        font-size: 0.85em;
+        font-weight: bold;
+        color: #6c757d;
+    }
+
+    .stat-bar {
+        flex: 1;
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        margin: 0 10px;
+        overflow: hidden;
+    }
+
+    .stat-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #28a745 0%, #ffc107 70%, #dc3545 100%);
+        transition: width 0.3s ease;
+    }
+
+    .stat-value {
+        width: 30px;
+        text-align: right;
+        font-size: 0.85em;
+        font-weight: bold;
+    }
+
+    .move-list {
+        max-height: 100px;
+        overflow-y: auto;
+    }
+
+    .move-badge {
+        font-size: 0.75em;
+        padding: 3px 6px;
+    }
+</style>
+
+@code {
+    private List<Creature> allCreatures = new();
+
+    protected override void OnInitialized()
+    {
+        allCreatures = DataService.GetAllCreatures();
+    }
+}

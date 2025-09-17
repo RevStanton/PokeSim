@@ -1,0 +1,182 @@
+﻿@page "/"
+@using PokeSim.Models
+@using PokeSim.Services
+@inject DataService DataService
+
+<PageTitle>PokeSim - Home</PageTitle>
+
+<div class="hero-section text-center py-5 mb-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px;">
+    <div class="container">
+        <h1 class="display-3 fw-bold mb-4">🎮 PokeSim</h1>
+        <p class="lead fs-4 mb-4">Experience epic turn-based battles in this Pokémon-style battle simulator!</p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/battle" class="btn btn-light btn-lg px-4 py-2">
+                ⚔️ Start Battle
+            </a>
+            <a href="/creatures" class="btn btn-outline-light btn-lg px-4 py-2">
+                🦄 View Creatures
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row mb-5">
+        <div class="col-lg-6 mb-4">
+            <div class="feature-card h-100 p-4 border rounded-3 shadow-sm">
+                <h3 class="text-primary mb-3">🎯 Battle Features</h3>
+                <ul class="list-unstyled">
+                    <li class="mb-2">✅ Turn-based combat system</li>
+                    <li class="mb-2">✅ 1v1 and 3v3 battle modes</li>
+                    <li class="mb-2">✅ Type effectiveness chart</li>
+                    <li class="mb-2">✅ Critical hits and accuracy</li>
+                    <li class="mb-2">✅ Status effects (Burn, Paralysis, etc.)</li>
+                    <li class="mb-2">✅ PP (Power Points) system</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="feature-card h-100 p-4 border rounded-3 shadow-sm">
+                <h3 class="text-success mb-3">🦄 Creature System</h3>
+                <ul class="list-unstyled">
+                    <li class="mb-2">✅ Unique creatures with stats</li>
+                    <li class="mb-2">✅ Dual-type support</li>
+                    <li class="mb-2">✅ Diverse movesets</li>
+                    <li class="mb-2">✅ HP and status tracking</li>
+                    <li class="mb-2">✅ Statistical battle calculations</li>
+                    <li class="mb-2">✅ AI opponent</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">🌟 Featured Creatures</h2>
+            <div class="row">
+                @foreach (var creature in featuredCreatures)
+                {
+                    <div class="col-lg-3 col-md-6 mb-4">
+                        <div class="card creature-preview h-100 shadow-sm">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">@creature.Name</h5>
+                                <div class="mb-2">
+                                    <span class="badge type-badge type-@creature.PrimaryType.ToString().ToLower()">
+                                        @creature.PrimaryType
+                                    </span>
+                                    @if (creature.SecondaryType.HasValue)
+                                    {
+                                        <span class="badge type-badge type-@creature.SecondaryType.Value.ToString().ToLower() ms-1">
+                                            @creature.SecondaryType.Value
+                                        </span>
+                                    }
+                                </div>
+                                <p class="card-text text-muted small">@creature.Species</p>
+                                <div class="stats-preview">
+                                    <small class="text-muted d-block">Base HP: @creature.BaseStats.HP</small>
+                                    <small class="text-muted d-block">Speed: @creature.BaseStats.Speed</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="quick-start-card p-4 bg-light border rounded-3">
+                <h3 class="text-center mb-4">🚀 Quick Start Guide</h3>
+                <div class="row">
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-circle bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                            1
+                        </div>
+                        <h5>Choose Mode</h5>
+                        <p class="small text-muted">Select 1v1 or 3v3 battle mode</p>
+                    </div>
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-circle bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                            2
+                        </div>
+                        <h5>Select Moves</h5>
+                        <p class="small text-muted">Choose from 4 available moves</p>
+                    </div>
+                    <div class="col-md-4 text-center mb-3">
+                        <div class="step-circle bg-warning text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 50px; height: 50px;">
+                            3
+                        </div>
+                        <h5>Battle!</h5>
+                        <p class="small text-muted">Watch the turn-based action unfold</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .feature-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+    }
+
+    .creature-preview {
+        transition: transform 0.2s ease;
+    }
+
+    .creature-preview:hover {
+        transform: translateY(-3px);
+    }
+
+    .type-badge {
+        font-size: 0.75em;
+        padding: 4px 8px;
+    }
+
+    .type-normal { background-color: #A8A878; }
+    .type-fire { background-color: #F08030; }
+    .type-water { background-color: #6890F0; }
+    .type-electric { background-color: #F8D030; color: black; }
+    .type-grass { background-color: #78C850; }
+    .type-ice { background-color: #98D8D8; }
+    .type-fighting { background-color: #C03028; }
+    .type-poison { background-color: #A040A0; }
+    .type-ground { background-color: #E0C068; color: black; }
+    .type-flying { background-color: #A890F0; }
+    .type-psychic { background-color: #F85888; }
+    .type-bug { background-color: #A8B820; }
+    .type-rock { background-color: #B8A038; }
+    .type-ghost { background-color: #705898; }
+    .type-dragon { background-color: #7038F8; }
+    .type-dark { background-color: #705848; }
+    .type-steel { background-color: #B8B8D0; color: black; }
+    .type-fairy { background-color: #EE99AC; color: black; }
+
+    .stats-preview {
+        border-top: 1px solid #eee;
+        padding-top: 10px;
+        margin-top: 10px;
+    }
+
+    .step-circle {
+        font-weight: bold;
+        font-size: 1.2em;
+    }
+</style>
+
+@code {
+    private List<Creature> featuredCreatures = new();
+
+    protected override void OnInitialized()
+    {
+        var allCreatures = DataService.GetAllCreatures();
+        // Select a few featured creatures for the home page
+        featuredCreatures = allCreatures.Take(4).ToList();
+    }
+}

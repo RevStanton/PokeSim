@@ -1,0 +1,349 @@
+@page "/battle"
+@using PokeSim.Models
+@using PokeSim.Services
+@inject BattleService BattleService
+@inject DataService DataService
+@implements IDisposable
+
+<PageTitle>Battle - PokeSim</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">🎮 PokeSim Battle Arena</h1>
+        </div>
+    </div>
+
+    @if (BattleService.State == BattleState.NotStarted)
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Start New Battle</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Battle Mode:</label>
+                            <div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="battleMode" id="oneVsOne" 
+                                           @onchange="@(() => selectedMode = BattleMode.OneVsOne)" checked="@(selectedMode == BattleMode.OneVsOne)">
+                                    <label class="form-check-label" for="oneVsOne">1 vs 1</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="battleMode" id="threeVsThree" 
+                                           @onchange="@(() => selectedMode = BattleMode.ThreeVsThree)" checked="@(selectedMode == BattleMode.ThreeVsThree)">
+                                    <label class="form-check-label" for="threeVsThree">3 vs 3</label>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-lg" @onclick="StartBattle">
+                            ⚔️ Start Battle
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Battle Interface -->
+        <div class="row mb-4">
+            <!-- Player 2 (CPU) Area -->
+            <div class="col-12">
+                <div class="opponent-area p-3 mb-3 border rounded bg-light">
+                    <h4>🤖 CPU Team</h4>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var creature in BattleService.Player2Team)
+                        {
+                            <div class="creature-card @(creature == BattleService.CurrentPlayer2Creature ? "current" : "") @(creature.IsFainted ? "fainted" : "")">
+                                <div class="creature-name">@creature.Name</div>
+                                @if (creature == BattleService.CurrentPlayer2Creature)
+                                {
+                                    <div class="hp-bar-container">
+                                        <div class="hp-bar">
+                                            <div class="hp-bar-fill" style="width: @(creature.HPPercentage * 100)%"></div>
+                                        </div>
+                                        <div class="hp-text">@creature.CurrentHP / @creature.MaxHP</div>
+                                    </div>
+                                    @if (creature.Status.IsActive)
+                                    {
+                                        <div class="status-indicator status-@creature.Status.Type.ToString().ToLower()">
+                                            @creature.Status.Type
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Battle Log -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5>📜 Battle Log</h5>
+                    </div>
+                    <div class="card-body battle-log" style="max-height: 400px; overflow-y: auto;">
+                        @foreach (var message in BattleService.BattleLog.TakeLast(20))
+                        {
+                            <div class="log-entry">@message</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Controls -->
+            <div class="col-md-6">
+                @if (BattleService.State == BattleState.SelectingMove && BattleService.CurrentPlayer1Creature != null)
+                {
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>🎯 Select Move</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                @foreach (var move in BattleService.CurrentPlayer1Creature.Moves)
+                                {
+                                    <div class="col-6 mb-2">
+                                        <button class="btn w-100 move-button @GetMoveButtonClass(move)" 
+                                                @onclick="@(() => ExecuteMove(move))"
+                                                disabled="@(!BattleService.CanSelectMove(BattleService.CurrentPlayer1Creature, move))">
+                                            <div class="move-name">@move.Name</div>
+                                            <div class="move-details">
+                                                <small>
+                                                    @move.Type | PP: @move.CurrentPP/@move.MaxPP
+                                                    @if (move.Power > 0) { <span>| Pow: @move.Power</span> }
+                                                </small>
+                                            </div>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (BattleService.State == BattleState.ProcessingTurn)
+                {
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Processing turn...</span>
+                            </div>
+                            <p class="mt-2">Processing turn...</p>
+                        </div>
+                    </div>
+                }
+                else if (BattleService.State == BattleState.BattleEnded)
+                {
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>🎉 Battle Complete!</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <h3 class="text-success">@BattleService.Winner Wins!</h3>
+                            <button class="btn btn-primary" @onclick="ResetBattle">
+                                🔄 New Battle
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Player 1 Area -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="player-area p-3 border rounded bg-primary text-white">
+                    <h4>👤 Your Team</h4>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var creature in BattleService.Player1Team)
+                        {
+                            <div class="creature-card @(creature == BattleService.CurrentPlayer1Creature ? "current" : "") @(creature.IsFainted ? "fainted" : "")">
+                                <div class="creature-name">@creature.Name</div>
+                                @if (creature == BattleService.CurrentPlayer1Creature)
+                                {
+                                    <div class="hp-bar-container">
+                                        <div class="hp-bar">
+                                            <div class="hp-bar-fill" style="width: @(creature.HPPercentage * 100)%"></div>
+                                        </div>
+                                        <div class="hp-text">@creature.CurrentHP / @creature.MaxHP</div>
+                                    </div>
+                                    @if (creature.Status.IsActive)
+                                    {
+                                        <div class="status-indicator status-@creature.Status.Type.ToString().ToLower()">
+                                            @creature.Status.Type
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .creature-card {
+        border: 2px solid #ccc;
+        border-radius: 8px;
+        padding: 10px;
+        min-width: 150px;
+        background: white;
+        color: black;
+        position: relative;
+    }
+
+    .creature-card.current {
+        border-color: #007bff;
+        box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+    }
+
+    .creature-card.fainted {
+        opacity: 0.5;
+        background: #f8f9fa;
+    }
+
+    .creature-name {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .hp-bar-container {
+        margin: 5px 0;
+    }
+
+    .hp-bar {
+        width: 100%;
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .hp-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #dc3545 0%, #ffc107 50%, #28a745 100%);
+        transition: width 0.3s ease;
+    }
+
+    .hp-text {
+        font-size: 0.8em;
+        text-align: center;
+    }
+
+    .status-indicator {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        padding: 2px 6px;
+        border-radius: 12px;
+        font-size: 0.7em;
+        color: white;
+        font-weight: bold;
+    }
+
+    .status-burn { background: #dc3545; }
+    .status-paralyzed { background: #ffc107; color: black; }
+    .status-poison { background: #6f42c1; }
+    .status-sleep { background: #6c757d; }
+    .status-frozen { background: #17a2b8; }
+
+    .move-button {
+        height: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .move-button.btn-outline-primary { border-color: #007bff; }
+    .move-button.btn-outline-danger { border-color: #dc3545; }
+    .move-button.btn-outline-info { border-color: #17a2b8; }
+    .move-button.btn-outline-success { border-color: #28a745; }
+    .move-button.btn-outline-warning { border-color: #ffc107; }
+
+    .move-name {
+        font-weight: bold;
+    }
+
+    .move-details {
+        line-height: 1.2;
+    }
+
+    .battle-log {
+        font-family: 'Courier New', monospace;
+        background: #f8f9fa;
+    }
+
+    .log-entry {
+        padding: 2px 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .opponent-area {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .player-area {
+        background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+    }
+</style>
+
+@code {
+    private BattleMode selectedMode = BattleMode.OneVsOne;
+
+    protected override void OnInitialized()
+    {
+        BattleService.StateChanged += OnStateChanged;
+    }
+
+    private void OnStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void StartBattle()
+    {
+        BattleService.StartBattle(selectedMode);
+    }
+
+    private void ExecuteMove(Move move)
+    {
+        if (BattleService.CanSelectMove(BattleService.CurrentPlayer1Creature!, move))
+        {
+            BattleService.ExecuteTurn(move);
+        }
+    }
+
+    private void ResetBattle()
+    {
+        // Reset to initial state
+        BattleService.StartBattle(selectedMode);
+    }
+
+    private string GetMoveButtonClass(Move move)
+    {
+        if (!move.CanUse) return "btn-outline-secondary";
+        
+        return move.Type switch
+        {
+            ElementType.Fire => "btn-outline-danger",
+            ElementType.Water => "btn-outline-info",
+            ElementType.Electric => "btn-outline-warning",
+            ElementType.Grass => "btn-outline-success",
+            _ => "btn-outline-primary"
+        };
+    }
+
+    public void Dispose()
+    {
+        BattleService.StateChanged -= OnStateChanged;
+    }
+}
